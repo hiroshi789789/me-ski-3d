@@ -6827,6 +6827,7 @@ function ordinal(n){return ['1st','2nd','3rd','4th','5th','6th'][n-1]||(n+'th');
 var GRID=[{s:0,u:0},{s:-2.5,u:-3.8},{s:-2.5,u:3.8},{s:-5.5,u:-7.2},{s:-5.5,u:7.2},{s:-8.5,u:0}];
 var AI_SKILL_OFF=[0.02,0.05,-0.01,0.07,-0.04];
 function resetRace(){
+  finalRank=0;
   racers.forEach(function(r,i){
     var slot=GRID[i]||GRID[GRID.length-1];
     r.s=slot.s;r.u=slot.u;r.v=0;r.heading=0;
@@ -6967,6 +6968,7 @@ holdBtn('btnTuck',function(){tuckHeld=true;},function(){tuckHeld=false;});
 
 /* ================= game state ================= */
 var state='menu'; /* menu | countdown | racing | paused | results */
+var finalRank=0; /* projected-time rank locked in at finishRace; HUD must not overwrite it with live distance rank */
 var raceTime=0,countT=0,camMode=0,shake=0,menuT=0;
 var toastQueue=[],toastT=0;
 var $=function(id){return document.getElementById(id);};
@@ -7238,6 +7240,7 @@ function finishRace(){
     return {r:r,time:r.isPlayer?r.finishTime:projectAIFinish(r)};
   }).sort(function(a,b){return a.time-b.time;});
   var rank=results.findIndex(function(x){return x.r.isPlayer;})+1;
+  finalRank=rank;
   var prevBest=getBest();
   var isNewBest=!prevBest||player.finishTime<prevBest;
   if(isNewBest)saveBest(player.finishTime);
@@ -7417,7 +7420,7 @@ function updateHUD(force){
     if(a.finished)return -1;if(b.finished)return 1;
     return b.s-a.s;
   });
-  var rank=sorted.indexOf(player)+1;
+  var rank=(state==='results'&&finalRank>0)?finalRank:sorted.indexOf(player)+1;
   $('posVal').textContent=ordinal(rank)+'/'+racers.length;
   $('posChip').style.background=rank===1?'#FFDD46':(rank===2?'#e2e8f0':(rank===3?'#fcd9b8':'#ffffff'));
   $('timeVal').textContent=fmtTime(raceTime+player.penalty);
